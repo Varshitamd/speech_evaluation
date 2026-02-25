@@ -1,0 +1,30 @@
+[
+    {
+        "id": 1,
+        "japanese": "はじめまして、よろしくお願いします。",
+        "romaji": "hajimemashite, yoroshiku onegaishimasu.",
+        "english": "Nice to meet you, I look forward to working with you.",
+        "difficulty": "Beginner"
+    },
+    {
+        "id": 2,
+        "japanese": "日本語を勉強しています。",
+        "romaji": "nihongo wo benkyou shite imasu.",
+        "english": "I am studying Japanese.",
+        "difficulty": "Beginner"
+    },
+    {
+        "id": 3,
+        "japanese": "今日はいい天気ですね。",
+        "romaji": "kyou wa ii tenki desu ne.",
+        "english": "The weather is nice today, isn't it?",
+        "difficulty": "Intermediate"
+    },
+    {
+        "id": 4,
+        "japanese": "どうぞよろしくお願い申し上げます。",
+        "romaji": "douzo yoroshiku onegai moushiagemasu.",
+        "english": "I humbly ask for your kind consideration.",
+        "difficulty": "Advanced"
+    }
+]

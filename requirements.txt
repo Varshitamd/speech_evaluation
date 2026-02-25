@@ -1,0 +1,17 @@
+streamlit>=1.33.0
+faster-whisper
+soundfile
+numpy
+pandas
+sudachipy
+sudachidict_core
+torch
+transformers
+sentencepiece
+pykakasi
+librosa
+scipy
+fastapi
+uvicorn[standard]
+python-multipart
+requests

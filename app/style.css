@@ -1,0 +1,449 @@
+/* ============================================================
+   SAKURA SPEAK — Design System v3  |  Light Theme
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+/* ── Custom Properties ──────────────────────────────────────── */
+:root {
+    --bg-primary: #f5f6fa;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-input: #f0f2f8;
+
+    --border-subtle: #e2e6f0;
+    --border-focus: #6366f1;
+
+    --accent-primary: #6366f1;
+    --accent-purple: #8b5cf6;
+    --accent-pink: #ec4899;
+    --accent-blue: #3b82f6;
+    --accent-green: #16a34a;
+    --accent-amber: #d97706;
+    --accent-red: #dc2626;
+
+    --text-main: #1e293b;
+    --text-secondary: #475569;
+    --text-dim: #94a3b8;
+
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 22px;
+
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.07);
+    --shadow-card: 0 4px 24px rgba(99, 102, 241, 0.08);
+    --shadow-glow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Reset / Base ───────────────────────────────────────────── */
+body,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {
+    background: var(--bg-primary) !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+    color: var(--text-main) !important;
+}
+
+[data-testid="stAppViewContainer"] {
+    padding-top: 0 !important;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+[data-testid="stSidebar"] {
+    display: none !important;
+}
+
+footer,
+#MainMenu {
+    display: none !important;
+}
+
+/* Block container max width & padding */
+[data-testid="stMainBlockContainer"] {
+    padding: 0 2rem 3rem !important;
+    max-width: 860px !important;
+    margin: 0 auto !important;
+}
+
+/* ── Hero ───────────────────────────────────────────────────── */
+.hero-container {
+    text-align: center;
+    padding: 3rem 1rem 1.5rem;
+    margin-bottom: 0.25rem;
+}
+
+.hero-title {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 0 0 0.6rem;
+}
+
+.hero-subtitle {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 400;
+    margin: 0;
+}
+
+/* ── Step Indicator ─────────────────────────────────────────── */
+.step-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.35rem;
+    transition: all var(--transition);
+}
+
+.step-active {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+}
+
+.step-done {
+    background: var(--accent-green);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);
+}
+
+.step-inactive {
+    background: #e8eaf6;
+    color: var(--text-dim);
+    border: 1.5px solid var(--border-subtle);
+}
+
+.step-label {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-align: center;
+    font-weight: 500;
+}
+
+.step-label-active {
+    color: var(--accent-primary);
+    font-weight: 600;
+}
+
+.step-line-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+}
+
+.step-line {
+    height: 2px;
+    width: 100%;
+    border-radius: 2px;
+}
+
+.step-line-done {
+    background: var(--accent-green);
+}
+
+.step-line-inactive {
+    background: var(--border-subtle);
+}
+
+/* ── Glass / White Card ─────────────────────────────────────── */
+.glass-panel {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 1.8rem 2rem;
+    margin: 1rem 0;
+    box-shadow: var(--shadow-card);
+    transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.glass-panel:hover {
+    box-shadow: 0 6px 30px rgba(99, 102, 241, 0.12);
+    border-color: #c7d2fe;
+}
+
+/* ── Section Header ─────────────────────────────────────────── */
+.section-header {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 1.1rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1.5px solid var(--border-subtle);
+}
+
+/* ── Phrase Card ────────────────────────────────────────────── */
+.phrase-card {
+    text-align: center;
+    padding: 2.2rem 1.5rem;
+    margin: 0.75rem 0;
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border: 1.5px solid #c7d2fe;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 12px rgba(99, 102, 241, 0.08);
+}
+
+.phrase-japanese {
+    font-family: 'Noto Sans JP', 'Inter', sans-serif;
+    font-size: clamp(1.7rem, 4vw, 2.5rem);
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.55rem;
+    line-height: 1.5;
+}
+
+.phrase-romaji {
+    font-size: 1rem;
+    color: var(--accent-primary);
+    font-style: italic;
+    margin-bottom: 0.45rem;
+    font-weight: 500;
+}
+
+.phrase-english {
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.75rem;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.22rem 0.8rem;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: #e0e7ff;
+    color: #4338ca;
+    border: 1px solid #c7d2fe;
+}
+
+/* ── Success Banner ─────────────────────────────────────────── */
+.success-banner {
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    margin: 0.75rem 0 1.25rem;
+    background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+    border: 1.5px solid #bbf7d0;
+    border-radius: var(--radius-lg);
+    animation: fadeSlideIn 0.5s ease both;
+}
+
+.success-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #15803d;
+    margin-bottom: 0.4rem;
+}
+
+.success-subtitle {
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+/* ── Stat Cards ─────────────────────────────────────────────── */
+.result-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.stat-card {
+    background: #f8fafc;
+    border: 1.5px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.3rem 1rem;
+    text-align: center;
+    transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 600;
+}
+
+/* ── Word Chips ─────────────────────────────────────────────── */
+.word-feedback {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.word-chip {
+    padding: 0.38rem 0.9rem;
+    border-radius: 99px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: transform var(--transition);
+}
+
+.word-chip:hover {
+    transform: scale(1.05);
+}
+
+.word-chip.success {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #15803d;
+}
+
+.word-chip.error {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #dc2626;
+}
+
+/* ── Input Overrides ────────────────────────────────────────── */
+input,
+textarea,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+[data-testid="stTextInput"] input,
+[data-baseweb="input"] input,
+[data-baseweb="textarea"] textarea,
+.stTextInput input,
+.stTextArea textarea {
+    background: var(--bg-input) !important;
+    color: var(--text-main) !important;
+    caret-color: var(--accent-primary) !important;
+    border: 1.5px solid var(--border-subtle) !important;
+    border-radius: var(--radius-sm) !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+    font-size: 0.95rem !important;
+    outline: none !important;
+    -webkit-text-fill-color: var(--text-main) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--text-dim) !important;
+    opacity: 1 !important;
+}
+
+input:focus,
+textarea:focus,
+[data-testid="stTextInput"] input:focus {
+    border-color: var(--accent-primary) !important;
+    box-shadow: var(--shadow-glow) !important;
+    background: #fff !important;
+}
+
+[data-baseweb="input"],
+[data-baseweb="base-input"],
+[data-testid="stTextInput"]>div>div {
+    background: var(--bg-input) !important;
+    border-color: var(--border-subtle) !important;
+    border-radius: var(--radius-sm) !important;
+}
+
+[data-testid="stTextInput"] label,
+.stTextInput label,
+[data-testid="stTextInput"] p {
+    color: var(--text-secondary) !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+}
+
+/* ── Button Overrides ───────────────────────────────────────── */
+[data-testid="stButton"] button {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: var(--radius-sm) !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    padding: 0.65rem 1.4rem !important;
+    box-shadow: 0 2px 12px rgba(99, 102, 241, 0.25) !important;
+    transition: box-shadow var(--transition), transform var(--transition), opacity var(--transition) !important;
+}
+
+[data-testid="stButton"] button:hover {
+    opacity: 0.92 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.35) !important;
+}
+
+[data-testid="stButton"] button:disabled {
+    background: #e2e6f0 !important;
+    color: var(--text-dim) !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* ── Alert / Warning / Info overrides ──────────────────────── */
+[data-testid="stAlert"] {
+    border-radius: var(--radius-sm) !important;
+}
+
+/* ── Dataframe ──────────────────────────────────────────────── */
+[data-testid="stDataFrame"] {
+    border-radius: var(--radius-md) !important;
+    overflow: hidden !important;
+}
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-in {
+    animation: fadeSlideIn 0.4s ease both;
+}
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (max-width: 700px) {
+    .result-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hero-title {
+        font-size: 1.8rem;
+    }
+
+    [data-testid="stMainBlockContainer"] {
+        padding: 0 1rem 2rem !important;
+    }
+}
