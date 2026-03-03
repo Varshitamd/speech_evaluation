@@ -59,17 +59,12 @@ TEMP_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "tem
 async def startup_event():
     init_db()
     os.makedirs(TEMP_DIR, exist_ok=True)
-    print("✅ Sakura Speak API started. DB initialised.")
+    print("Sakura Speak API started. DB initialised.")
 
 
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
-
-@app.get("/api/health")
-def health():
-    return {"status": "ok", "timestamp": datetime.now().isoformat()}
-
 
 @app.get("/api/phrases")
 def get_phrases():

@@ -6,7 +6,7 @@ import streamlit as st
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.config import SUBMIT_ENDPOINT
+from app.config import SUBMIT_ENDPOINT, API_BASE_URL
 
 # ── Page config ───────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -16,11 +16,25 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ── Reference phrase shown to student ────────────────────────────────────────
-# Change this to whatever phrase the student should read
-JAPANESE_PHRASE = "はじめまして、よろしくお願いします。"
-PHRASE_ROMAJI   = "Hajimemashite, yoroshiku onegaishimasu."
-PHRASE_ENGLISH  = "Nice to meet you, I look forward to working with you."
+# ── CSS ───────────────────────────────────────────────────────────────────────
+css_path = os.path.join(os.path.dirname(__file__), "style.css")
+if os.path.exists(css_path):
+    with open(css_path) as f:
+        st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
+
+# ── Fetch phrases ─────────────────────────────────────────────────────────────
+@st.cache_data(ttl=60)
+def get_phrases():
+    try:
+        res = requests.get(f"{API_BASE_URL}/api/phrases", timeout=5)
+        res.raise_for_status()
+        return res.json().get("phrases", [])
+    except Exception as e:
+        return [
+            {"id": 1, "japanese": "はじめまして", "romaji": "hajimemashite", "english": "Nice to meet you.", "difficulty": "Beginner"}
+        ]
+
+phrases = get_phrases()
 
 # ═════════════════════════════════════════════════════════════════════════════
 # UI
@@ -41,10 +55,16 @@ with col2:
 st.divider()
 
 # ── Phrase to read ────────────────────────────────────────────────────────────
-st.subheader("Read This Phrase")
-st.markdown(f"### {JAPANESE_PHRASE}")
-st.caption(f"*{PHRASE_ROMAJI}*")
-st.caption(f'"{PHRASE_ENGLISH}"')
+st.subheader("Select a Phrase to Read")
+
+phrase_options = {p["id"]: f"{p['difficulty']} - {p['japanese']}" for p in phrases}
+selected_id = st.selectbox("Choose phrase", options=list(phrase_options.keys()), format_func=lambda x: phrase_options[x], label_visibility="collapsed")
+
+selected_phrase = next((p for p in phrases if p["id"] == selected_id), phrases[0])
+
+st.markdown(f"### {selected_phrase.get('japanese', '')}")
+st.caption(f"*{selected_phrase.get('romaji', '')}*")
+st.caption(f'"{selected_phrase.get('english', '')}"')
 
 st.divider()
 
@@ -74,7 +94,7 @@ if st.button("🚀 Submit Recording", use_container_width=True,
                 data={
                     "student_name":    student_name.strip(),
                     "student_id":      student_id.strip(),
-                    "phrase_japanese": JAPANESE_PHRASE,
+                    "phrase_id":       str(selected_id),
                 },
                 files={
                     "audio": ("recording.wav",

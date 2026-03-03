@@ -1,10 +1,9 @@
-streamlit>=1.33.0
+streamlit
 faster-whisper
 soundfile
 numpy
 pandas
-sudachipy
-sudachidict_core
+janome
 torch
 transformers
 sentencepiece

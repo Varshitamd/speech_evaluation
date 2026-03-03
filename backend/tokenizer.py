@@ -1,7 +1,7 @@
-from sudachipy import dictionary
+from janome.tokenizer import Tokenizer
 import re
 
-tokenizer = dictionary.Dictionary().create()
+tokenizer = Tokenizer()
 
 def normalize_text(text):
     text = re.sub(r"[、。]", "", text)
@@ -11,4 +11,4 @@ def normalize_text(text):
 def tokenize(text):
     text = normalize_text(text)
     tokens = tokenizer.tokenize(text)
-    return [t.surface() for t in tokens]
+    return [t.surface for t in tokens]
