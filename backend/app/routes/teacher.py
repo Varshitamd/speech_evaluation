@@ -4,16 +4,16 @@ routes/teacher.py – Protected teacher-facing routes.
   GET  /api/teacher/submissions        → list all submissions (with phrase text)
   PUT  /api/teacher/evaluate/{id}      → save score + feedback
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..database import get_db
-from ..models import Teacher, Submission, Phrase
+from ..database.connection import get_db
+from ..database.models import Teacher, Submission, Phrase
 from ..schemas import TeacherLogin, Token, EvaluationIn
-from ..auth import verify_password, create_access_token
+from ..core.security import verify_password, create_access_token
 from ..dependencies import get_current_teacher
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
@@ -24,14 +24,41 @@ router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 @router.post("/login", response_model=Token)
 def login(payload: TeacherLogin, db: Session = Depends(get_db)):
     """Authenticate a teacher and return a JWT access token."""
-    teacher = db.query(Teacher).filter(Teacher.email == payload.email).first()
-    if not teacher or not verify_password(payload.password, teacher.password_hash):
+    email_lower = payload.email.lower().strip()
+    # We also strip the password just in case of copy-paste spaces
+    password_clean = payload.password.strip()
+    
+    teacher = db.query(Teacher).filter(Teacher.email == email_lower).first()
+    
+    if not teacher:
+        # To prevent timing attacks, we still run the hash check even if teacher not found
+        # but for debugging we'll keep it simple
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
+
+    if not verify_password(password_clean, teacher.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+
+    # Include teacher name in token payload
     token = create_access_token({"sub": teacher.email, "name": teacher.name})
     return {"access_token": token, "token_type": "bearer"}
+
+
+@router.get("/me")
+def get_me(
+    db: Session = Depends(get_db),
+    current_teacher_email: str = Depends(get_current_teacher),
+):
+    """Return the profile of the current logged-in teacher."""
+    teacher = db.query(Teacher).filter(Teacher.email == current_teacher_email).first()
+    if not teacher:
+        raise HTTPException(status_code=404, detail="Teacher not found")
+    return {"email": teacher.email, "name": teacher.name}
 
 
 # ── GET /api/teacher/submissions ──────────────────────────────────────────────
@@ -58,12 +85,21 @@ def get_submissions(
             "student_phone": sub.student_phone,
             "phrase_id":     sub.phrase_id,
             "japanese_text": phrase.japanese_text,
+            "romaji_ref":    phrase.romaji,
             "english_meaning": phrase.english_meaning,
             "audio_url":     sub.audio_url,
             "submitted_at":  sub.submitted_at.isoformat(),
             "score":         sub.score,
             "feedback":      sub.feedback,
             "evaluated_at":  sub.evaluated_at.isoformat() if sub.evaluated_at else None,
+            # AI Insight fields
+            "transcription":       sub.transcription,
+            "romaji_stu":          sub.romaji_stu,
+            "word_accuracy":       sub.word_accuracy,
+            "fluency_score":       sub.fluency_score,
+            "pronunciation_score": sub.pronunciation_score,
+            "final_score":         sub.final_score,
+            "confidence":          sub.confidence,
         })
     return {"submissions": results}
 
@@ -87,7 +123,7 @@ def evaluate_submission(
 
     sub.score        = payload.score
     sub.feedback     = payload.feedback
-    sub.evaluated_at = datetime.utcnow()
+    sub.evaluated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(sub)
 

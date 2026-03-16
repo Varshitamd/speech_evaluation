@@ -1,9 +1,9 @@
 import sys
 import os
 from sqlalchemy.orm import Session
-from app.database import SessionLocal, engine
-from app.models import Teacher, Base
-from app.auth import hash_password
+from app.database.connection import SessionLocal, engine, Base
+from app.database.models import Teacher
+from app.core.security import hash_password
 
 def create_teacher(name, email, password):
     # Ensure tables exist

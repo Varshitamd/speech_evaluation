@@ -17,6 +17,7 @@ from backend.romaji import japanese_to_romaji
 from backend.word_match import analyze_words
 from backend.pronunciation import pronunciation_score, fluency_score
 from backend.database import init_db, save_submission, get_all_submissions, get_submissions_by_student, get_submission_detail
+from backend.s3_utils import upload_audio_to_s3
 
 # ---------------------------------------------------------------------------
 # Load reference phrases from JSON
@@ -120,6 +121,10 @@ async def submit_recording(
     fluency = fluency_score(confidence, len(ref_romaji.split()), len(stu_romaji.split()))
     final   = round(0.5 * word_acc + 0.3 * fluency + 0.2 * pronun, 1)
 
+    # ── 4.5 Upload to S3 ───────────────────────────────────────────────────
+    s3_url = upload_audio_to_s3(audio_path, object_name=filename)
+    final_audio_path = s3_url if s3_url else audio_path
+
     # ── 5. Persist ─────────────────────────────────────────────────────────
     submission_id = save_submission({
         "student_name":    student_name,
@@ -134,7 +139,7 @@ async def submit_recording(
         "pronunciation":   round(pronun, 2),
         "final_score":     final,
         "confidence":      round(confidence, 4),
-        "audio_path":      audio_path,
+        "audio_path":      final_audio_path,
         "timestamp":       datetime.now().isoformat(),
     })
 

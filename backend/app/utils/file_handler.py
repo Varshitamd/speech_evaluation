@@ -3,27 +3,35 @@ utils/file_handler.py – Saves uploaded audio files to the uploads/ folder.
 """
 import os
 import uuid
+import librosa
+import soundfile as sf
+import io
 
-UPLOADS_DIR = os.path.join(
+SPEECH_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(__file__))),
-    "uploads",
+    "speech",
 )
-os.makedirs(UPLOADS_DIR, exist_ok=True)
+os.makedirs(SPEECH_DIR, exist_ok=True)
 
 
 async def save_audio_file(upload_file) -> str:
     """
-    Saves an UploadFile to the uploads/ directory with a unique filename.
-    Returns the relative URL path: /uploads/<filename>
+    Saves an UploadFile to the uploads/ directory as a .wav file.
+    Converts to WAV using librosa/soundfile for consistency.
+    Returns the relative URL path: /speech/<filename>.wav
     """
-    ext = os.path.splitext(upload_file.filename)[-1] if upload_file.filename else ".webm"
-    if not ext:
-        ext = ".webm"
-    unique_name = f"{uuid.uuid4().hex}{ext}"
-    dest_path = os.path.join(UPLOADS_DIR, unique_name)
+    unique_id = uuid.uuid4().hex
+    filename = f"{unique_id}.wav"
+    dest_path = os.path.join(SPEECH_DIR, filename)
 
     contents = await upload_file.read()
-    with open(dest_path, "wb") as f:
-        f.write(contents)
+    
+    try:
+        y, sr = librosa.load(io.BytesIO(contents), sr=None)
+        sf.write(dest_path, y, sr, format='WAV')
+    except Exception as e:
+        print(f"Audio conversion failed: {e}. Falling back to raw save.")
+        with open(dest_path, "wb") as f:
+            f.write(contents)
 
-    return f"/uploads/{unique_name}"
+    return f"/speech/{filename}"

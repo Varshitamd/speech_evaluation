@@ -20,7 +20,7 @@ if %ERRORLEVEL% neq 0 (
 REM ── Install dependencies ──────────────────────────────────────────────────────
 if not exist "node_modules" (
     echo [1/2] Installing npm packages ^(first run only^)...
-    npm install
+    npm.cmd install
 ) else (
     echo [1/2] node_modules found. Skipping install.
 )
@@ -32,6 +32,6 @@ echo  Press Ctrl+C to stop.
 echo ==============================================
 echo.
 
-npm run dev
+npm.cmd run dev
 
 pause

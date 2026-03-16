@@ -1,26 +1,51 @@
 @echo off
-echo ============================================
-echo  Sakura Speak — Starting All Servers
-echo ============================================
+title Sakura Speak — All-in-One Runner
+color 0e
+
+echo ==============================================
+echo   Sakura Speak ^| All-in-One System
+echo ==============================================
 echo.
 
-REM Activate virtual environment if present
-if exist "venv\Scripts\activate.bat" (
-    call venv\Scripts\activate.bat
+set ROOT=%~dp0
+echo [DEBUG] Project root: "%ROOT%"
+
+REM ── 1. Start Backend (FastAPI) ──────────────────────────────────────────────
+echo [1/2] Starting FastAPI Backend (Port 8000)...
+echo       Checking venv...
+if not exist "%ROOT%backend\venv\Scripts\python.exe" (
+    echo ERROR: Backend virtual environment not found in %ROOT%backend\venv
+    echo Please run run_backend.bat first to set it up.
+    pause
+    exit /b
 )
 
-echo [1/2] Starting FastAPI backend on port 8000...
-start "Sakura API" cmd /k "python -m uvicorn backend.api:app --host 0.0.0.0 --port 8000 --reload"
+start "Sakura Backend" cmd /k "cd /d "%~dp0backend" && echo Starting Backend... && venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
 
 timeout /t 3 /nobreak > nul
 
-echo [2/2] Starting Streamlit student portal on port 8501...
-start "Sakura Student Portal" cmd /k "streamlit run app/streamlit_app.py"
+REM ── 2. Start Frontend (React/Vite) ──────────────────────────────────────────
+echo [2/2] Starting React Frontend (Port 5173)...
+echo       Checking node_modules...
+if not exist "%ROOT%frontend\node_modules" (
+    echo [INFO] node_modules not found, trying npm install...
+    start /wait "Installing Dependencies" cmd /c "cd /d "%~dp0frontend" && npm.cmd install"
+)
+
+start "Sakura Frontend" cmd /k "cd /d "%~dp0frontend" && echo Starting Frontend... && npm.cmd run dev"
+
 
 echo.
-echo  Student Portal  -> http://localhost:8501
-echo  Teacher Dashboard -> http://localhost:8501  (sidebar: Teacher Dashboard)
-echo  API Docs        -> http://localhost:8000/docs
+echo ==============================================
+echo  ✅ System Launching!
 echo.
-echo Both servers are running in separate windows.
+echo  If new windows didn't open or closed immediately:
+echo  1. Check if antivirus is blocking 'start'
+echo  2. Check the errors in the new windows
+echo.
+echo  Student Portal  -> http://localhost:5173
+echo  Teacher Login   -> http://localhost:5173/teacher/login
+echo  API Docs        -> http://localhost:8000/docs
+echo ==============================================
+echo.
 pause

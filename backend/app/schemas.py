@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr
 class PhraseOut(BaseModel):
     id: int
     japanese_text: str
+    romaji: str = ""
     english_meaning: str
     level: str
 
@@ -43,6 +44,15 @@ class SubmissionOut(BaseModel):
     score: Optional[int]
     feedback: Optional[str]
     evaluated_at: Optional[datetime]
+    # Automatic AI analysis data
+    transcription: Optional[str] = None
+    romaji_stu: Optional[str] = None
+    word_accuracy: Optional[int] = None
+    fluency_score: Optional[int] = None
+    pronunciation_score: Optional[int] = None
+    final_score: Optional[int] = None
+    confidence: Optional[int] = None
+
     # Joined data from Phrase
     japanese_text: Optional[str] = None
     english_meaning: Optional[str] = None

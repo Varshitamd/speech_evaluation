@@ -23,13 +23,15 @@ pip install -r requirements.txt
 ```
 
 ### 2. Run the Application
+You can run both the frontend and backend simultaneously using the provided batch script:
 ```bash
-streamlit run app/streamlit_app.py
+.\start.bat
 ```
+*(This will open two new terminal windows for the backend and frontend).*
 
 ## 📂 Project Structure
-- `app/`: Streamlit frontend and styling.
-- `backend/`: Core logic for speech analysis, STT, and scoring.
+- `frontend/`: React frontend application.
+- `backend/`: Core logic for speech analysis, STT, scoring, and FastAPI backend.
 - `data/`: Temporary storage for audio processing.
 
 ---
