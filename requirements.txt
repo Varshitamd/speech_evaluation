@@ -1,12 +1,8 @@
-streamlit
 faster-whisper
 soundfile
 numpy
-pandas
 janome
 torch
-transformers
-sentencepiece
 pykakasi
 librosa
 scipy
@@ -14,4 +10,3 @@ fastapi
 uvicorn[standard]
 python-multipart
 requests
-reportlab

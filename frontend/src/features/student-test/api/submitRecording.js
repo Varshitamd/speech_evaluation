@@ -12,3 +12,6 @@ export const submitRecording = (formData) =>
     api.post('/api/submit', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
     })
+
+/** Convert Japanese text to Romaji using backend utility. */
+export const convertToRomaji = (text) => api.post('/api/romanize', { text })

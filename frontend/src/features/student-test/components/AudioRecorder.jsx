@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { toRomaji } from 'wanakana'
+import { convertToRomaji } from '../api/submitRecording'
 
 const MAX_RETAKES = 2   // students may retake up to 2 times (3 total attempts)
 
@@ -17,6 +18,7 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
     // Transcription state
     const [liveText, setLiveText]         = useState('')   // live interim text while recording
     const [finalText, setFinalText]       = useState('')   // frozen text shown in playback panel
+    const [romajiText, setRomajiText]     = useState('')   // accurate romaji from backend
 
     const mediaRecorderRef  = useRef(null)
     const chunksRef         = useRef([])
@@ -88,12 +90,30 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
         } catch {}
     }
 
-    const stopSpeechRecognition = () => {
+    const stopSpeechRecognition = async () => {
         recognitionRef.current?.stop()
         recognitionRef.current = null
+        
         // Freeze whatever was captured
-        setFinalText(accumulatedRef.current.trim() || liveText.trim())
+        const text = accumulatedRef.current.trim() || liveText.trim()
+        setFinalText(text)
         setLiveText('')
+        setRomajiText('')
+
+        // Get accurate romaji from backend if we have text
+        if (text) {
+            try {
+                const res = await convertToRomaji(text)
+                if (res.data?.romaji) {
+                    setRomajiText(res.data.romaji)
+                } else {
+                    setRomajiText(toRomaji(text)) // fallback
+                }
+            } catch (err) {
+                console.error("Romaji conversion failed:", err)
+                setRomajiText(toRomaji(text)) // fallback
+            }
+        }
     }
 
     // ── Recording controls ───────────────────────────────────────────────────────
@@ -150,6 +170,7 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
         setAudioURL(null)
         setFinalText('')
         setLiveText('')
+        setRomajiText('')
         setDuration(0)
         onRecordingReady(null)
         accumulatedRef.current = ''
@@ -217,7 +238,7 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
                             Live Transcription
                         </p>
                         <p className="text-base font-bold text-slate-700 leading-snug min-h-[24px]" lang="ja">
-                            {liveText || (
+                            {liveText ? toRomaji(liveText) : (
                                 <span className="text-slate-300 italic font-medium text-sm">Listening…</span>
                             )}
                         </p>
@@ -256,14 +277,11 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
 
                             {finalText ? (
                                 <>
-                                    {/* Romaji — big, pink, uppercase (mirrors teacher dashboard romaji_stu) */}
+                                    {/* Romaji — big, pink, uppercase */}
                                     <p className="text-2xl font-black text-sakura-600 italic mb-2 tracking-tight leading-snug uppercase">
-                                        {toRomaji(finalText)}
+                                        {romajiText || (finalText ? "Converting to Romaji..." : "")}
                                     </p>
-                                    {/* Japanese — small, muted (mirrors teacher dashboard transcription) */}
-                                    <p className="text-sm font-bold text-slate-400 uppercase tracking-widest" lang="ja">
-                                        {finalText}
-                                    </p>
+                                    {/* Removed Japanese (Kanji) line as per user request to replace with Romaji */}
                                     <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-3 pt-3 border-t border-slate-100">
                                         This is what we heard — does it match what you said?
                                     </p>
