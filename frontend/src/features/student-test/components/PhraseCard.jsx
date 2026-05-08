@@ -24,13 +24,13 @@ export default function PhraseCard({ phrase, loading, error }) {
         <div className="bg-white p-8 rounded-[32px] shadow-[0_4px_24px_-8px_rgba(0,0,0,0.06)] border border-slate-100 animate-fadeIn">
             <div className="flex items-center gap-3 mb-8">
                 <span className="text-sakura-600 font-bold bg-sakura-50 px-2.5 py-1 rounded-md text-sm">02</span>
-                <h2 className="text-sm font-extrabold uppercase tracking-widest text-slate-800">Reading Target</h2>
+                <h2 className="text-sm font-extrabold uppercase tracking-widest text-slate-800">Phrase Reading</h2>
             </div>
 
             <div className="space-y-4">
-                <div className="border-[1.5px] border-sakura-100 rounded-2xl p-6 relative overflow-hidden bg-white shadow-sm flex items-center justify-between">
-                    <div className="space-y-2 py-2">
-                        <p className="text-3xl sm:text-4xl font-black text-sakura-600 tracking-tight mb-2 uppercase">
+                <div className="relative border-[1.5px] border-sakura-100 rounded-2xl p-6 bg-white shadow-sm min-h-[130px] flex flex-col sm:flex-row gap-6 justify-between items-start sm:items-center">
+                    <div className="flex flex-col flex-1 justify-center w-full sm:py-2">
+                        <p className="text-3xl sm:text-4xl font-black text-sakura-600 tracking-tight uppercase break-words leading-tight mb-3">
                             {phrase.romaji}
                         </p>
                         <p className="text-lg sm:text-xl font-bold text-slate-500 tracking-wide" lang="ja">
@@ -38,7 +38,7 @@ export default function PhraseCard({ phrase, loading, error }) {
                         </p>
                     </div>
                     
-                    <div className="flex items-center gap-2 opacity-80 pointer-events-none">
+                    <div className="flex self-end sm:self-auto items-center gap-2 opacity-80 pointer-events-none shrink-0">
                         <div className="flex items-end gap-[2px] h-8">
                             <div className="w-0.5 h-2 bg-sakura-200 rounded-t-sm"></div>
                             <div className="w-0.5 h-4 bg-sakura-200 rounded-t-sm"></div>

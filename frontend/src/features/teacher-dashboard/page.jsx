@@ -61,10 +61,19 @@ export default function TeacherDashboard() {
     useEffect(() => {
         submissions.forEach((s) => {
             if (s.score !== null && s.score !== undefined) {
-                setEvalState((prev) => ({
-                    ...prev,
-                    [s.id]: { score: String(s.score), feedback: s.feedback || '', saving: false, saved: false, error: '' },
-                }))
+                setEvalState((prev) => {
+                    const current = prev[s.id] || {}
+                    return {
+                        ...prev,
+                        [s.id]: { 
+                            score: String(s.score), 
+                            feedback: s.feedback || '', 
+                            saving: false, 
+                            saved: current.saved ?? true, // If it's from DB, it's saved unless we just changed it
+                            error: '' 
+                        },
+                    }
+                })
             }
         })
     }, [submissions])
@@ -214,130 +223,172 @@ export default function TeacherDashboard() {
             </main>
 
             {/* ── High Contrast Modal ── */}
-            {selectedSub && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-8 animate-fadeIn">
-                    <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-md transition-all" onClick={() => setSelectedSub(null)} />
-                    <div className="relative z-10 bg-white border-4 border-slate-200 rounded-[48px] shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col">
-                        
-                        <div className="px-12 py-10 border-b-2 border-slate-100 flex justify-between items-center bg-slate-50">
-                            <div>
-                                <h2 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">{selectedSub.student_name}</h2>
-                                <p className="text-[13px] text-sakura-600 font-black uppercase tracking-widest mt-1">Official Candidate Recording</p>
-                            </div>
-                            <button onClick={() => setSelectedSub(null)} className="w-14 h-14 rounded-2xl bg-white border-2 border-slate-200 hover:bg-red-50 hover:text-red-500 flex items-center justify-center text-xl text-slate-400 transition-all font-black shadow-sm">✕</button>
-                        </div>
+            {(() => {
+                // Find the fresh data for the selected submission in the updated list
+                const activeSub = submissions.find(s => s.id === selectedSub?.id) || selectedSub;
+                if (!selectedSub) return null;
 
-                        <div className="flex-1 overflow-y-auto p-12 space-y-12">
-                            {/* Audio Playback */}
-                            <div className="bg-slate-900 p-8 rounded-[40px] shadow-2xl shadow-slate-200 flex flex-col md:flex-row items-center gap-8">
-                                <div className="flex-1">
-                                    <h5 className="text-[11px] font-black text-sakura-400 uppercase tracking-[0.3em] mb-4">Master Recording Review</h5>
-                                    <audio 
-                                        src={selectedSub.audio_url?.startsWith('http') ? selectedSub.audio_url : `${API_BASE}${selectedSub.audio_url}`} 
-                                        className="w-full h-10 invert opacity-80 hover:opacity-100 transition-opacity" 
-                                        controls 
-                                    />
+                return (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-8 animate-fadeIn">
+                        <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-md transition-all" onClick={() => setSelectedSub(null)} />
+                        <div className="relative z-10 bg-white border-4 border-slate-200 rounded-[48px] shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col">
+                            
+                            <div className="px-12 py-10 border-b-2 border-slate-100 flex justify-between items-center bg-slate-50">
+                                <div>
+                                    <h2 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">{activeSub.student_name}</h2>
+                                    <p className="text-[13px] text-sakura-600 font-black uppercase tracking-widest mt-1">Official Candidate Recording</p>
                                 </div>
-                                <div className="hidden md:block w-px h-16 bg-white/10" />
-                                <div className="text-right">
-                                     <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">Source Index</p>
-                                     <p className="text-white font-black text-xs uppercase tracking-tight">{selectedSub.audio_url?.startsWith('http') ? 'Cloud Storage (S3)' : 'Local File System'}</p>
+                                <button onClick={() => setSelectedSub(null)} className="w-14 h-14 rounded-2xl bg-white border-2 border-slate-200 hover:bg-red-50 hover:text-red-500 flex items-center justify-center text-xl text-slate-400 transition-all font-black shadow-sm">✕</button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-12 space-y-12">
+                                {/* Audio Playback */}
+                                <div className="bg-slate-900 p-8 rounded-[40px] shadow-2xl shadow-slate-200 flex flex-col md:flex-row items-center gap-8">
+                                    <div className="flex-1">
+                                        <h5 className="text-[11px] font-black text-sakura-400 uppercase tracking-[0.3em] mb-4">Master Recording Review</h5>
+                                        <audio 
+                                            src={activeSub.audio_url?.startsWith('http') ? activeSub.audio_url : `${API_BASE}${activeSub.audio_url}`} 
+                                            className="w-full h-10 invert opacity-80 hover:opacity-100 transition-opacity" 
+                                            controls 
+                                        />
+                                    </div>
+                                    <div className="hidden md:block w-px h-16 bg-white/10" />
+                                    <div className="text-right">
+                                         <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">Source Index</p>
+                                         <p className="text-white font-black text-xs uppercase tracking-tight">{activeSub.audio_url?.startsWith('http') ? 'Cloud Storage (S3)' : 'Local File System'}</p>
+                                    </div>
                                 </div>
-                            </div>
 
-                            {/* Transcription */}
-                            <div className="grid grid-cols-2 gap-8">
-                                <section className="space-y-4">
-                                    <h5 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Target Identification</h5>
-                                    <div className="p-6 bg-slate-50 rounded-[28px] border-2 border-slate-200">
-                                        <p className="text-3xl font-black text-sakura-600 italic mb-2 tracking-tight uppercase">{selectedSub.romaji_ref}</p>
-                                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest" lang="ja">{selectedSub.japanese_text}</p>
-                                        <div className="mt-5 pt-5 border-t-2 border-slate-200/50">
-                                             <p className="text-[13px] text-slate-500 font-bold italic">“{selectedSub.english_meaning}”</p>
-                                        </div>
-                                    </div>
-                                </section>
-                                <section className="space-y-4">
-                                    <h5 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Voice Extraction Result</h5>
-                                    <div className="p-6 bg-white rounded-[28px] border-2 border-sakura-200 shadow-lg shadow-sakura-100/30">
-                                        <p className="text-3xl font-black text-sakura-600 italic mb-2 tracking-tight uppercase">{selectedSub.romaji_stu || '---'}</p>
-                                        <p className="text-sm font-bold text-slate-400 uppercase tracking-widest" lang="ja">{selectedSub.transcription || '---'}</p>
-                                        <div className="mt-5 pt-5 border-t-2 border-slate-100 flex items-center gap-2 text-[11px] text-slate-500 font-black uppercase tracking-widest italic">
-                                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            Whisper Engine Index: {selectedSub.confidence}%
-                                        </div>
-                                    </div>
-                                </section>
-                            </div>
-
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 pt-4">
-                                {/* Scoring Form */}
-                                <div className="space-y-6">
-                                    <h5 className="text-[12px] font-black text-slate-900 uppercase tracking-[0.2em]">Sensei's Final Assessment</h5>
-                                    
-                                    <div className="space-y-6 bg-white border-2 border-slate-200 rounded-[32px] p-8 shadow-sm">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 block mb-1">Score Matrix</label>
-                                                <p className="text-[10px] text-slate-400 font-bold">Standard Scale (0–10)</p>
+                                {/* Transcription */}
+                                <div className="grid grid-cols-2 gap-8">
+                                    <section className="space-y-4">
+                                        <h5 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Target Identification</h5>
+                                        <div className="p-6 bg-slate-50 rounded-[28px] border-2 border-slate-200">
+                                            <p className="text-3xl font-black text-sakura-600 italic mb-2 tracking-tight uppercase">{activeSub.romaji_ref}</p>
+                                            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest" lang="ja">{activeSub.japanese_text}</p>
+                                            <div className="mt-5 pt-5 border-t-2 border-slate-200/50">
+                                                 <p className="text-[13px] text-slate-500 font-bold italic">“{activeSub.english_meaning}”</p>
                                             </div>
-                                            <input
-                                                type="number" min="0" max="10"
-                                                className="w-20 h-16 bg-slate-50 border-2 border-slate-200 rounded-2xl text-center text-2xl font-black text-slate-900 outline-none focus:border-sakura-400 focus:bg-white transition-all shadow-inner"
-                                                value={getEval(selectedSub.id).score}
-                                                onChange={(e) => setEval(selectedSub.id, { score: e.target.value, saved: false })}
-                                            />
                                         </div>
-                                        <div className="space-y-3">
-                                            <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 ml-1">Instructional Corrections</label>
-                                            <textarea
-                                                rows={3}
-                                                className="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 text-[13px] text-slate-800 focus:outline-none focus:border-sakura-400 focus:bg-white transition-all resize-none font-bold placeholder:text-slate-400"
-                                                placeholder="e.g. Pronunciation of 'ga' needs more nasal resonance..."
-                                                value={getEval(selectedSub.id).feedback}
-                                                onChange={(e) => setEval(selectedSub.id, { feedback: e.target.value, saved: false })}
-                                            />
+                                    </section>
+                                    <section className="space-y-4">
+                                        <h5 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.2em]">Voice Extraction Result</h5>
+                                        <div className="p-6 bg-white rounded-[28px] border-2 border-sakura-200 shadow-lg shadow-sakura-100/30">
+                                            <p className="text-3xl font-black text-sakura-600 italic mb-2 tracking-tight uppercase">{activeSub.romaji_stu || '---'}</p>
+                                            <p className="text-sm font-bold text-slate-400 uppercase tracking-widest" lang="ja">{activeSub.transcription || '---'}</p>
+                                            <div className="mt-5 pt-5 border-t-2 border-slate-100 flex items-center gap-2 text-[11px] text-slate-500 font-black uppercase tracking-widest italic">
+                                                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                                                Whisper Engine Index: {activeSub.confidence}%
+                                            </div>
                                         </div>
-                                        {getEval(selectedSub.id).error && <p className="text-red-500 text-[11px] font-black text-center uppercase tracking-widest">⚠️ {getEval(selectedSub.id).error}</p>}
-                                        
-                                        <div className="flex gap-4 pt-2">
-                                            <button 
-                                                onClick={() => handleSave(selectedSub.id)}
-                                                className="flex-1 bg-slate-900 hover:bg-sakura-600 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] transition-all shadow-md active:scale-95 disabled:opacity-50"
-                                                disabled={getEval(selectedSub.id).saving}
-                                            >
-                                                {getEval(selectedSub.id).saving ? 'Syncing...' : getEval(selectedSub.id).saved ? '✓ Finalized' : 'Confirm Evaluation'}
-                                            </button>
-                                            <button 
-                                                onClick={() => handleDownloadReport(selectedSub)}
-                                                className="px-5 bg-white border-2 border-slate-200 hover:bg-slate-50 rounded-2xl text-xl flex items-center justify-center transition-all active:scale-95 shadow-sm"
-                                                title="Download PDF"
-                                            >
-                                                📥
-                                            </button>
-                                        </div>
-                                    </div>
+                                    </section>
                                 </div>
-                                
-                                {/* AI Data */}
-                                <div className="space-y-8">
-                                    <h5 className="text-[12px] font-black text-slate-900 uppercase tracking-[0.2em]">Automated AI Intelligence</h5>
-                                    <div className="grid grid-cols-2 gap-6">
-                                        <ScoreCard label="Word Accuracy" value={selectedSub.word_accuracy} color="text-teal-700" bgColor="bg-teal-50" icon="🎯" />
-                                        <ScoreCard label="Fluency Metric" value={selectedSub.fluency_score} color="text-sky-700" bgColor="bg-sky-50" icon="〰️" />
-                                        <ScoreCard label="Phonetic Core" value={selectedSub.pronunciation_score} color="text-sakura-700" bgColor="bg-sakura-50" icon="🎤" />
-                                        <ScoreCard label="System Trust" value={selectedSub.confidence} color="text-slate-700" bgColor="bg-slate-100" icon="🦾" />
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 pt-4">
+                                    {/* Scoring Form */}
+                                    <div className="space-y-6">
+                                        <h5 className="text-[12px] font-black text-slate-900 uppercase tracking-[0.2em]">Sensei's Final Assessment</h5>
+                                        
+                                        <div className="space-y-6 bg-white border-2 border-slate-200 rounded-[32px] p-8 shadow-sm">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 block mb-1">Score Matrix</label>
+                                                    <p className="text-[10px] text-slate-400 font-bold">Standard Scale (0–10)</p>
+                                                </div>
+                                                <input
+                                                    type="number" 
+                                                    min="0" 
+                                                    max="10"
+                                                    className={`w-20 h-16 border-2 rounded-2xl text-center text-2xl font-black outline-none transition-all shadow-inner ${
+                                                        getEval(activeSub.id).error 
+                                                            ? 'border-red-500 bg-red-50 text-red-900' 
+                                                            : 'border-slate-200 bg-slate-50 text-slate-900 focus:border-sakura-400 focus:bg-white'
+                                                    }`}
+                                                    value={getEval(activeSub.id).score}
+                                                    onKeyDown={(e) => {
+                                                        // Block 'e', '+', '-' from being typed
+                                                        if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+                                                    }}
+                                                    onChange={(e) => {
+                                                        const val = e.target.value;
+                                                        if (val === '') {
+                                                            setEval(activeSub.id, { score: '', error: '', saved: false });
+                                                            return;
+                                                        }
+                                                        const num = parseInt(val, 10);
+                                                        if (num > 10) {
+                                                            setEval(activeSub.id, { score: '10', error: 'Max score is 10', saved: false });
+                                                        } else if (num < 0) {
+                                                            setEval(activeSub.id, { score: '0', error: 'Min score is 0', saved: false });
+                                                        } else {
+                                                            setEval(activeSub.id, { score: String(num), error: '', saved: false });
+                                                        }
+                                                    }}
+                                                    onBlur={(e) => {
+                                                        const val = e.target.value;
+                                                        if (val === '') return;
+                                                        const num = Math.min(10, Math.max(0, parseInt(val, 10) || 0));
+                                                        setEval(activeSub.id, { score: String(num), error: '', saved: false });
+                                                    }}
+                                                />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 ml-1">Instructional Corrections</label>
+                                                <textarea
+                                                    rows={3}
+                                                    className="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 text-[13px] text-slate-800 focus:outline-none focus:border-sakura-400 focus:bg-white transition-all resize-none font-bold placeholder:text-slate-400"
+                                                    placeholder="e.g. Pronunciation of 'ga' needs more nasal resonance..."
+                                                    value={getEval(activeSub.id).feedback}
+                                                    onChange={(e) => setEval(activeSub.id, { feedback: e.target.value, saved: false })}
+                                                />
+                                            </div>
+                                            {getEval(activeSub.id).error && <p className="text-red-500 text-[11px] font-black text-center uppercase tracking-widest">⚠️ {getEval(activeSub.id).error}</p>}
+                                            
+                                            <div className="flex gap-4 pt-2">
+                                                <button 
+                                                    onClick={() => handleSave(activeSub.id)}
+                                                    className="flex-1 bg-slate-900 hover:bg-sakura-600 text-white py-4 rounded-2xl text-[11px] font-black uppercase tracking-[0.2em] transition-all shadow-md active:scale-95 disabled:opacity-50"
+                                                    disabled={getEval(activeSub.id).saving}
+                                                >
+                                                    {getEval(activeSub.id).saving ? 'Syncing...' : getEval(activeSub.id).saved ? '✓ Finalized' : 'Confirm Evaluation'}
+                                                </button>
+                                                <button 
+                                                    onClick={() => handleDownloadReport(activeSub)}
+                                                    className="px-5 bg-white border-2 border-slate-200 hover:bg-slate-50 rounded-2xl text-xl flex items-center justify-center transition-all active:scale-95 shadow-sm"
+                                                    title="Download PDF"
+                                                >
+                                                    📥
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div className="p-10 bg-white border-4 border-slate-200 rounded-[40px] shadow-inner flex flex-col items-center justify-center text-center">
-                                         <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">Final Combined AI Score</p>
-                                         <p className="text-7xl font-black text-slate-900 tracking-tighter">{selectedSub.final_score}%</p>
+                                    
+                                    {/* AI Data */}
+                                    <div className="space-y-8">
+                                        <h5 className="text-[12px] font-black text-slate-900 uppercase tracking-[0.2em]">Automated AI Intelligence</h5>
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <ScoreCard label="Word Accuracy" value={activeSub.word_accuracy} color="text-teal-700" bgColor="bg-teal-50" icon="🎯" />
+                                            <ScoreCard label="Fluency Metric" value={activeSub.fluency_score} color="text-sky-700" bgColor="bg-sky-50" icon="〰️" />
+                                            <ScoreCard label="Phonetic Core" value={activeSub.pronunciation_score} color="text-sakura-700" bgColor="bg-sakura-50" icon="🎤" />
+                                            <ScoreCard label="System Trust" value={activeSub.confidence} color="text-slate-700" bgColor="bg-slate-100" icon="🦾" />
+                                        </div>
+                                        <div className="p-10 bg-white border-4 border-slate-200 rounded-[40px] shadow-inner flex flex-col items-center justify-center text-center">
+                                             <p className="text-[12px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                                                {activeSub.score !== null && activeSub.score !== undefined ? 'Final Evaluated Score' : 'Final Combined AI Score'}
+                                             </p>
+                                             <p className="text-7xl font-black text-slate-900 tracking-tighter">
+                                                {activeSub.score !== null && activeSub.score !== undefined 
+                                                    ? (activeSub.score * 10) 
+                                                    : activeSub.final_score}%
+                                             </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
         </div>
     )
 }

@@ -2,18 +2,55 @@ import { useState, useRef, useEffect } from 'react'
 import { toRomaji } from 'wanakana'
 import { convertToRomaji } from '../api/submitRecording'
 
-const MAX_RETAKES = 2   // students may retake up to 2 times (3 total attempts)
+const MAX_RETAKES = 3   // Total attempts allowed (1 first try + 2 retakes)
 
 // Browser Speech Recognition (Web Speech API)
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
 
-export default function AudioRecorder({ onRecordingReady, audioBlob }) {
+export default function AudioRecorder({ onRecordingReady, audioBlob, disabled = false, studentEmail = '' }) {
     const [permission, setPermission]     = useState(null)
     const [recording, setRecording]       = useState(false)
     const [audioURL, setAudioURL]         = useState(null)
     const [duration, setDuration]         = useState(0)
     const [error, setError]               = useState('')
-    const [retakeCount, setRetakeCount]   = useState(0)
+    const [recognitionError, setRecError] = useState('')
+
+    const getStorageKey = (email) => `sakura_attempts_${(email || '').trim().toLowerCase()}`
+
+    // attemptCount = total number of started recordings (persisted)
+    const [attemptCount, setAttemptCount] = useState(() => {
+        const key = getStorageKey(studentEmail)
+        if (studentEmail) {
+            const saved = localStorage.getItem(key)
+            if (saved !== null) return parseInt(saved, 10)
+        }
+        const savedSession = sessionStorage.getItem('sakura_attempt_count')
+        return savedSession !== null ? parseInt(savedSession, 10) : 0
+    })
+
+    useEffect(() => {
+        if (studentEmail) {
+            const key = getStorageKey(studentEmail)
+            const saved = localStorage.getItem(key)
+            if (saved !== null) {
+                setAttemptCount(parseInt(saved, 10))
+            } else {
+                setAttemptCount(0)
+            }
+        }
+    }, [studentEmail])
+
+    useEffect(() => {
+        if (studentEmail) {
+            const key = getStorageKey(studentEmail)
+            localStorage.setItem(key, attemptCount)
+        }
+        sessionStorage.setItem('sakura_attempt_count', attemptCount)
+    }, [attemptCount, studentEmail])
+
+    // Derived values
+    const retakesLeft = Math.max(0, MAX_RETAKES - Math.max(1, attemptCount))
+    const hasRecorded = attemptCount > 0
 
     // Transcription state
     const [liveText, setLiveText]         = useState('')   // live interim text while recording
@@ -25,7 +62,8 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
     const timerRef          = useRef(null)
     const streamRef         = useRef(null)
     const recognitionRef    = useRef(null)
-    const accumulatedRef    = useRef('')   // accumulates final STT results during session
+    const historyRef        = useRef('')     
+    const currentFinalRef   = useRef('')     
 
     useEffect(() => {
         return () => {
@@ -52,7 +90,8 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
     const startSpeechRecognition = () => {
         if (!SpeechRecognition) return   // browser doesn't support it — graceful degradation
 
-        accumulatedRef.current = ''
+        historyRef.current = ''
+        currentFinalRef.current = ''
         setLiveText('')
 
         const recognition = new SpeechRecognition()
@@ -61,41 +100,61 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
         recognition.interimResults = true
 
         recognition.onresult = (event) => {
-            let interim = ''
-            let latestFinal = accumulatedRef.current
+            let sessionFinal = ''
+            let sessionInterim = ''
 
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript
+            for (let i = 0; i < event.results.length; i++) {
                 if (event.results[i].isFinal) {
-                    latestFinal += transcript + ' '
-                    accumulatedRef.current = latestFinal
+                    sessionFinal += event.results[i][0].transcript
                 } else {
-                    interim = transcript
+                    sessionInterim += event.results[i][0].transcript
                 }
             }
-            setLiveText(latestFinal + interim)
+            
+            currentFinalRef.current = sessionFinal
+            const fullText = (historyRef.current + sessionFinal + sessionInterim).trim()
+            setLiveText(fullText)
         }
 
-        recognition.onerror = () => {}   // silently ignore STT errors
+        recognition.onerror = (err) => {
+            console.error("Speech recognition error:", err.error)
+            if (err.error === 'no-speech') {
+                setRecError('No speech detected. Try again.')
+            } else if (err.error === 'network') {
+                setRecError('Network error. Speech recognition requires internet.')
+            } else if (err.error === 'not-allowed') {
+                setRecError('Microphone permission blocked.')
+            }
+        }
+
         recognition.onend = () => {
-            // If we're still in a recording session, restart (continuous workaround)
+            // Before instance ends, move its final results to history
+            historyRef.current += currentFinalRef.current
+            currentFinalRef.current = ''
+
+            // If we're still in a recording session, restart (continuous workaround for some browsers)
             if (mediaRecorderRef.current?.state === 'recording') {
-                try { recognition.start() } catch {}
+                try { 
+                    recognition.start() 
+                    recognitionRef.current = recognition
+                } catch {}
             }
         }
 
         try {
             recognition.start()
             recognitionRef.current = recognition
-        } catch {}
+        } catch (e) {
+            console.error("Failed to start recognition:", e)
+        }
     }
 
     const stopSpeechRecognition = async () => {
         recognitionRef.current?.stop()
         recognitionRef.current = null
         
-        // Freeze whatever was captured
-        const text = accumulatedRef.current.trim() || liveText.trim()
+        // Freeze whatever was captured from both history and current session
+        const text = (historyRef.current + currentFinalRef.current).trim() || liveText.trim()
         setFinalText(text)
         setLiveText('')
         setRomajiText('')
@@ -118,6 +177,9 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
 
     // ── Recording controls ───────────────────────────────────────────────────────
     const toggleRecording = async () => {
+        if (disabled && !recording) return;
+        if (attemptCount >= MAX_RETAKES && !recording) return;
+
         if (permission !== 'granted') {
             await requestMic()
             if (!streamRef.current) return
@@ -134,6 +196,9 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
         chunksRef.current = []
         setAudioURL(null)
         setFinalText('')
+        setLiveText('')
+        setRomajiText('')
+        setRecError('')
         setDuration(0)
 
         const mimeType = getSupportedMimeType()
@@ -149,7 +214,14 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
             const url = URL.createObjectURL(blob)
             setAudioURL(url)
             onRecordingReady(blob)
+
+            // Every completed recording increments the attempt counter.
+            // Attempt counter increment moved to startRecording to prevent refresh exploits
         }
+
+        // Increment the attempt counter as soon as recording starts.
+        // This ensures the attempt is counted even if the user refreshes the page mid-recording.
+        setAttemptCount(c => c + 1)
 
         mediaRecorder.start(100)
         setRecording(true)
@@ -165,22 +237,22 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
     }
 
     const retake = () => {
-        if (retakeCount >= MAX_RETAKES) return
-        setRetakeCount((c) => c + 1)
+        if (attemptCount >= MAX_RETAKES) return
+        // Just clear the UI — the next recording's start will increment attemptCount
         setAudioURL(null)
         setFinalText('')
         setLiveText('')
         setRomajiText('')
         setDuration(0)
         onRecordingReady(null)
-        accumulatedRef.current = ''
+        historyRef.current = ''
+        currentFinalRef.current = ''
     }
 
     const formatTime = (s) =>
         `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
-    const retakesLeft = MAX_RETAKES - retakeCount
-    const canRetake   = retakesLeft > 0
+    const canRetake = attemptCount > 0 && attemptCount < MAX_RETAKES
 
     // ── Denied ─────────────────────────────────────────────────────────────────
     if (permission === 'denied') {
@@ -232,16 +304,30 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
 
                 {/* ── LIVE transcription while recording ─────────────────────── */}
                 {recording && SpeechRecognition && (
-                    <div className="bg-slate-50 border-2 border-dashed border-sakura-200 rounded-2xl px-5 py-4 min-h-[56px]">
-                        <p className="text-[10px] font-black text-sakura-500 uppercase tracking-widest mb-1.5 flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse inline-block" />
-                            Live Transcription
-                        </p>
-                        <p className="text-base font-bold text-slate-700 leading-snug min-h-[24px]" lang="ja">
-                            {liveText ? toRomaji(liveText) : (
-                                <span className="text-slate-300 italic font-medium text-sm">Listening…</span>
+                    <div className="bg-white border-2 border-sakura-200 shadow-lg shadow-sakura-100/30 rounded-[28px] px-8 py-6 min-h-[100px] animate-fadeIn transition-all">
+                        <div className="flex items-center justify-between mb-4">
+                            <p className="text-[10px] font-black text-sakura-500 uppercase tracking-widest flex items-center gap-2">
+                                <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse inline-block" />
+                                Analyzing Voice...
+                            </p>
+                            <span className="text-[9px] font-black text-slate-300 uppercase tracking-tighter bg-slate-50 px-2 py-0.5 rounded-full border border-slate-100">Real-time Recognition</span>
+                        </div>
+                        <div className="space-y-3">
+                            <p className="text-2xl sm:text-3xl font-bold text-slate-800 leading-tight transition-all duration-300" lang="ja">
+                                {recognitionError ? (
+                                    <span className="text-red-400 italic font-medium text-sm">Error: {recognitionError}</span>
+                                ) : (
+                                    liveText || <span className="text-slate-300 italic font-medium text-lg">Waiting for speech...</span>
+                                )}
+                            </p>
+                            {liveText && (
+                                <div className="border-t border-slate-50 pt-3 transition-all duration-300">
+                                    <p className="text-sm font-black text-sakura-500 uppercase tracking-[0.1em] leading-none py-1">
+                                        {toRomaji(liveText)}
+                                    </p>
+                                </div>
                             )}
-                        </p>
+                        </div>
                     </div>
                 )}
 
@@ -269,23 +355,26 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
                         </div>
 
                         {/* ── Transcription panel (styled like teacher dashboard) ── */}
-                        <div className="rounded-[20px] border-2 border-sakura-200 bg-white shadow-lg shadow-sakura-100/30 p-5">
+                        <div className="w-full rounded-[20px] border-2 border-sakura-200 bg-white shadow-lg shadow-sakura-100/30 p-6 min-h-[130px] overflow-hidden">
                             <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse inline-block" />
                                 Voice Extraction Result
                             </p>
 
                             {finalText ? (
-                                <>
-                                    {/* Romaji — big, pink, uppercase */}
-                                    <p className="text-2xl font-black text-sakura-600 italic mb-2 tracking-tight leading-snug uppercase">
-                                        {romajiText || (finalText ? "Converting to Romaji..." : "")}
+                                <div className="w-full">
+                                    {/* Romaji — big, pink, uppercase, matching PhraseCard exactly */}
+                                    <p className="text-3xl sm:text-4xl font-black text-sakura-600 mb-2 tracking-tight leading-tight uppercase break-all whitespace-normal">
+                                        {romajiText || (finalText ? "Converting..." : "")}
                                     </p>
-                                    {/* Removed Japanese (Kanji) line as per user request to replace with Romaji */}
-                                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-3 pt-3 border-t border-slate-100">
+                                    {/* Japanese transcription — matching PhraseCard exactly */}
+                                    <p className="text-lg sm:text-xl font-bold text-slate-400 tracking-wide break-all" lang="ja">
+                                        {finalText}
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-4 pt-4 border-t border-slate-100 leading-relaxed">
                                         This is what we heard — does it match what you said?
                                     </p>
-                                </>
+                                </div>
                             ) : (
                                 <div className="flex items-center gap-3 py-2">
                                     {/* No STT support or nothing captured */}
@@ -328,8 +417,8 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
                                 {Array.from({ length: MAX_RETAKES }).map((_, i) => (
                                     <div
                                         key={i}
-                                        className={`w-2.5 h-2.5 rounded-full transition-colors ${i < retakeCount ? 'bg-sakura-400' : 'bg-slate-200'}`}
-                                        title={i < retakeCount ? 'Retake used' : 'Available'}
+                                        className={`w-2.5 h-2.5 rounded-full transition-colors ${i < attemptCount ? 'bg-sakura-400' : 'bg-slate-200'}`}
+                                        title={i < attemptCount ? 'Attempt used' : 'Available'}
                                     />
                                 ))}
                                 <span className="text-xs text-slate-400 font-bold ml-1">
@@ -342,14 +431,24 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
 
                 {/* ── RECORD BUTTON (before first recording or after retake) ── */}
                 {!audioURL && (
-                    <div className="flex items-center gap-4 flex-wrap">
+                    <div className="flex flex-col gap-4">
+                        {attemptCount >= MAX_RETAKES && !disabled && (
+                            <div className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-bold border border-red-100 animate-fadeIn">
+                                You have exhausted all your attempts for this email. You cannot restart or retake the test.
+                            </div>
+                        )}
+                        <div className="flex items-center gap-4 flex-wrap">
                         <button
                             type="button"
                             onClick={toggleRecording}
+                            disabled={disabled || attemptCount >= MAX_RETAKES}
+                            title={disabled ? "Please complete 'Personal Info' step first" : (attemptCount >= MAX_RETAKES ? "No retakes left" : "")}
                             className={`flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm text-white shadow-lg transition-all active:scale-95 ${
-                                recording
-                                    ? 'bg-slate-800 shadow-slate-300 hover:bg-slate-700 w-40'
-                                    : 'bg-gradient-to-r from-sakura-400 to-sakura-500 shadow-sakura-200/50 hover:from-sakura-500 hover:to-sakura-600 w-48'
+                                (disabled || attemptCount >= MAX_RETAKES)
+                                    ? 'bg-slate-300 shadow-none cursor-not-allowed opacity-70 w-48'
+                                    : recording
+                                        ? 'bg-slate-800 shadow-slate-300 hover:bg-slate-700 w-40'
+                                        : 'bg-gradient-to-r from-sakura-400 to-sakura-500 shadow-sakura-200/50 hover:from-sakura-500 hover:to-sakura-600 w-48'
                             }`}
                         >
                             {recording ? (
@@ -362,7 +461,7 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
                                         <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zM12.75 6a.75.75 0 00-1.5 0v6c0 .414.336.75.75.75h4.5a.75.75 0 000-1.5h-3.75V6z" clipRule="evenodd" />
                                     </svg>
-                                    {retakeCount > 0 ? 'Record Again' : 'Start Recording'}
+                                    {hasRecorded ? 'Record Again' : 'Start Recording'}
                                 </>
                             )}
                         </button>
@@ -381,15 +480,16 @@ export default function AudioRecorder({ onRecordingReady, audioBlob }) {
                             </div>
                         )}
 
-                        {/* Retake dots (visible even before playback, if retakes used) */}
-                        {retakeCount > 0 && (
+                        {/* Retake dots (visible whenever user has recorded at least once) */}
+                        {(attemptCount > 0) && (
                             <div className="flex items-center gap-1.5 ml-auto">
                                 {Array.from({ length: MAX_RETAKES }).map((_, i) => (
-                                    <div key={i} className={`w-2.5 h-2.5 rounded-full ${i < retakeCount ? 'bg-sakura-400' : 'bg-slate-200'}`} />
+                                    <div key={i} className={`w-2.5 h-2.5 rounded-full ${i < attemptCount ? 'bg-sakura-400' : 'bg-slate-200'}`} />
                                 ))}
                                 <span className="text-xs text-slate-400 font-bold ml-1">{retakesLeft} left</span>
                             </div>
                         )}
+                        </div>
                     </div>
                 )}
             </div>

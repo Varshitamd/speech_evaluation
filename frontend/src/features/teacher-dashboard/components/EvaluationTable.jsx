@@ -1,17 +1,15 @@
 import React from 'react'
 
-export default function ProgressBar({ val, color }) {
+export default function ProgressBar({ val, colorClass, bgClass }) {
     return (
-        <div className="w-full">
-            <div className="flex justify-between items-center mb-1">
-                <span className={`text-[10px] font-black ${color.replace('text-', 'text-slate-900 ')}`}>{val}%</span>
-            </div>
-            <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+        <div className="flex items-center gap-2 w-full">
+            <div className="h-2 flex-1 bg-slate-200 rounded-full overflow-hidden">
                 <div 
-                    className={`h-full rounded-full transition-all duration-1000 ${color.replace('text-', 'bg-')}`} 
+                    className={`h-full rounded-full transition-all duration-1000 ${bgClass}`} 
                     style={{ width: `${val}%` }} 
                 />
             </div>
+            <span className={`text-[10px] font-black ${colorClass} min-w-[3ch] text-right`}>{val}%</span>
         </div>
     )
 }
@@ -65,12 +63,12 @@ export function EvaluationTable({
                             </td>
                             <td className="px-8 py-8">
                                 <div className="max-w-[110px]">
-                                    <ProgressBar val={sub.word_accuracy || 0} color="text-teal-600" />
+                                    <ProgressBar val={sub.word_accuracy || 0} colorClass="text-teal-600" bgClass="bg-teal-600" />
                                 </div>
                             </td>
                             <td className="px-8 py-8">
                                 <div className="max-w-[110px]">
-                                    <ProgressBar val={sub.fluency_score || 0} color="text-sky-600" />
+                                    <ProgressBar val={sub.fluency_score || 0} colorClass="text-sky-600" bgClass="bg-sky-600" />
                                 </div>
                             </td>
                             <td className="px-8 py-8 text-center">

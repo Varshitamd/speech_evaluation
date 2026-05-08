@@ -21,7 +21,13 @@ def transcribe_audio(audio_path):
 
     whisper_model = get_model()
     try:
-        segments, info = whisper_model.transcribe(audio_path, language="ja", beam_size=5)
+        segments, info = whisper_model.transcribe(
+            audio_path, 
+            language="ja", 
+            beam_size=5,
+            vad_filter=True,
+            vad_parameters=dict(min_silence_duration_ms=500)
+        )
         
         # Convert to list to avoid generator exhaustion!
         segment_list = list(segments)

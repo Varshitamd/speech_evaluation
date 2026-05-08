@@ -28,6 +28,16 @@ def japanese_to_romaji(text: str) -> str:
         # pykakasi 1.x API (legacy)
         romaji = kks.getConverter().do(text).lower()
 
+    # Post-processing for common "errors" in Hepburn conversion (especially particles)
+    # 1. Particles: 'ha' -> 'wa' in specific greetings
+    romaji = romaji.replace("konnichiha", "konnichiwa")
+    romaji = romaji.replace("konbanha", "konbanwa")
+    
+    # 2. Particle 'wo' -> 'o' (common in Hepburn)
+    romaji = romaji.replace(" wo ", " o ")
+    if romaji.endswith(" wo"):
+        romaji = romaji[:-3] + " o"
+
     # Strip Japanese punctuation
     romaji = re.sub(r"[。、！？「」・…ー]", "", romaji)
     # Strip digits
